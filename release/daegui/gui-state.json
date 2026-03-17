@@ -1,0 +1,82 @@
+{
+  "global": {
+    "tproxy_port": 12345,
+    "tproxy_port_protect": false,
+    "log_level": "debug",
+    "lan_interface": [
+      "docker0",
+      "eth0"
+    ],
+    "wan_interface": [
+      "auto"
+    ],
+    "auto_config_kernel_parameter": true,
+    "tcp_check_url": "http://cp.cloudflare.com,1.1.1.1,2606:4700:4700::1111",
+    "tcp_check_http_method": "HEAD",
+    "udp_check_dns": "",
+    "check_interval": "",
+    "check_tolerance": "",
+    "dial_mode": "domain",
+    "allow_insecure": false,
+    "mptcp": false
+  },
+  "subscription": null,
+  "node": [
+    {
+      "tag": "my_node_1",
+      "url": "vless://xxxxxx"
+    }
+  ],
+  "dns": {
+    "ipversion_prefer": 0,
+    "upstream": null,
+    "routing": {
+      "request": {
+        "rules": null,
+        "fallback": ""
+      },
+      "response": {
+        "rules": null,
+        "fallback": ""
+      }
+    }
+  },
+  "group": [
+    {
+      "tag": "my_proxy_group",
+      "policy": "min_moving_avg",
+      "filters": [
+        "name(my_node_1)"
+      ]
+    }
+  ],
+  "routing": {
+    "rules": [
+      {
+        "condition": "pname(NetworkManager)",
+        "target": "direct"
+      },
+      {
+        "condition": "pname(tailscaled)",
+        "target": "direct"
+      },
+      {
+        "condition": "dip(224.0.0.0/3, \"ff00::/8\")",
+        "target": "direct"
+      },
+      {
+        "condition": "dip(geoip:private)",
+        "target": "direct"
+      },
+      {
+        "condition": "domain(geosite:cn)",
+        "target": "direct"
+      },
+      {
+        "condition": "dip(geoip:cn)",
+        "target": "direct"
+      }
+    ],
+    "fallback": "my_proxy_group"
+  }
+}

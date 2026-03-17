@@ -28,13 +28,14 @@ func PostConfigHandler(c *gin.Context) {
 	}
 
 	// 1. 生成模板临时文件
-	if err := service.GenerateDaeConfig(config); err != nil {
+	tempFile, err := service.GenerateDaeConfig(config)
+	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
 
 	// 2. 校验并应用 (这一步如果失败，不会保存JSON，防止前端一直读取到坏配置)
-	if err := service.ValidateAndApply(); err != nil {
+	if err := service.ValidateAndApply(tempFile); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}

@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"context"
 	"daegui-backend/models"
+	"embed"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -15,9 +16,11 @@ import (
 	"time"
 )
 
+//go:embed templates/config.tmpl
+var embeddedTemplates embed.FS
+
 const (
 	StateFile    = "gui-state.json"
-	TempDaeFile  = "/tmp/dae_gui_temp.dae"
 	FinalDaeFile = "/etc/dae/config.dae" // 测试时可以改为 "./config.dae"
 )
 
@@ -45,7 +48,7 @@ func SaveState(config models.DaeConfig) error {
 }
 
 // GenerateDaeConfig 渲染模板并生成临时 dae 文件
-func GenerateDaeConfig(config models.DaeConfig) error {
+func GenerateDaeConfig(config models.DaeConfig) (string, error) {
 	funcMap := template.FuncMap{
 		"join": strings.Join,
 		"trimPrefix": func(url string) string {
@@ -54,30 +57,39 @@ func GenerateDaeConfig(config models.DaeConfig) error {
 		},
 	}
 
-	tmpl, err := template.New("config.tmpl").Funcs(funcMap).ParseFiles("templates/config.tmpl")
+	tmpl, err := template.New("config.tmpl").Funcs(funcMap).ParseFS(embeddedTemplates, "templates/config.tmpl")
 	if err != nil {
-		return fmt.Errorf("解析模板失败: %v", err)
+		return "", fmt.Errorf("解析模板失败: %v", err)
 	}
 
-	// 使用 0600 权限创建临时文件，满足 dae 的安全要求
-	file, err := os.OpenFile(TempDaeFile, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0600)
+	// 使用随机临时文件，避免固定 /tmp 文件带来的所有者权限冲突
+	file, err := os.CreateTemp("", "dae_gui_temp_*.dae")
 	if err != nil {
-		return fmt.Errorf("创建临时文件失败: %v", err)
+		return "", fmt.Errorf("创建临时文件失败: %v", err)
 	}
+	tempDaeFile := file.Name()
 	defer file.Close()
-	// 加上这行！强行把文件权限锁死在 0600，管它之前存不存在
-	os.Chmod(TempDaeFile, 0600)
+	os.Chmod(tempDaeFile, 0600)
 
 	if err := tmpl.Execute(file, config); err != nil {
-		return fmt.Errorf("渲染配置失败: %v", err)
+		return "", fmt.Errorf("渲染配置失败: %v", err)
 	}
-	return nil
+	return tempDaeFile, nil
+}
+
+func getFinalDaeFilePath() string {
+	if p := os.Getenv("DAEGUI_DAE_CONFIG_PATH"); p != "" {
+		return p
+	}
+	return FinalDaeFile
 }
 
 // ValidateAndApply 校验配置 -> 覆盖正式文件 -> 热重载
-func ValidateAndApply() error {
+func ValidateAndApply(tempDaeFile string) error {
+	defer os.Remove(tempDaeFile)
+
 	// 1. 校验
-	cmdVal := exec.Command("dae", "validate", "-c", TempDaeFile)
+	cmdVal := exec.Command("dae", "validate", "-c", tempDaeFile)
 	var out bytes.Buffer
 	cmdVal.Stdout = &out
 	cmdVal.Stderr = &out
@@ -86,7 +98,7 @@ func ValidateAndApply() error {
 	}
 
 	// 2. 覆盖
-	if err := copyFile(TempDaeFile, FinalDaeFile); err != nil {
+	if err := copyFile(tempDaeFile, getFinalDaeFilePath()); err != nil {
 		return fmt.Errorf("应用配置文件失败: %v", err)
 	}
 

@@ -3,10 +3,25 @@ package main
 
 import (
 	"daegui-backend/api"
+	"embed"
 	"fmt"
+	"io/fs"
+	"net/http"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 )
+
+//go:embed web/index.html web/vite.svg web/assets/*
+var webEmbeddedFiles embed.FS
+
+func mustSubFS(root fs.FS, dir string) fs.FS {
+	sub, err := fs.Sub(root, dir)
+	if err != nil {
+		panic(err)
+	}
+	return sub
+}
 
 func main() {
 	// 设置为 release 模式可隐藏冗余日志
@@ -34,6 +49,24 @@ func main() {
 		apiGroup.GET("/status", api.GetStatusHandler)
 		apiGroup.GET("/logs", api.GetLogsHandler)
 	}
+
+	// 前端静态资源已内嵌到可执行文件中。
+	webFS := mustSubFS(webEmbeddedFiles, "web")
+	assetsFS := mustSubFS(webEmbeddedFiles, "web/assets")
+	r.StaticFS("/assets", http.FS(assetsFS))
+	r.GET("/vite.svg", func(c *gin.Context) {
+		c.FileFromFS("vite.svg", http.FS(webFS))
+	})
+	r.GET("/", func(c *gin.Context) {
+		c.FileFromFS("index.html", http.FS(webFS))
+	})
+	r.NoRoute(func(c *gin.Context) {
+		if strings.HasPrefix(c.Request.URL.Path, "/api") {
+			c.JSON(http.StatusNotFound, gin.H{"error": "API 路径不存在"})
+			return
+		}
+		c.FileFromFS("index.html", http.FS(webFS))
+	})
 
 	fmt.Println("======================================")
 	fmt.Println("🚀 Dae GUI 后端服务已启动: 0.0.0.0:8888")

@@ -43,8 +43,8 @@ import { Refresh } from '@element-plus/icons-vue'
 import axios from 'axios'
 import { ElMessage } from 'element-plus'
 
-// 配置后端的地址
-const API_BASE = 'http://127.0.0.1:8888/api'
+// 生产环境走同源 /api，开发环境可通过 VITE_API_BASE 覆盖
+const API_BASE = import.meta.env.VITE_API_BASE || '/api'
 
 const rawStatus = ref('unknown')
 const logs = ref('')

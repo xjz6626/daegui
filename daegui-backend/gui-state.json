@@ -2,7 +2,7 @@
   "global": {
     "tproxy_port": 12345,
     "tproxy_port_protect": false,
-    "log_level": "debug",
+    "log_level": "info",
     "lan_interface": [
       "docker0",
       "eth0"
@@ -20,7 +20,7 @@
     "allow_insecure": false,
     "mptcp": false
   },
-  "subscription": null,
+  "subscription": [],
   "node": [
     {
       "tag": "my_node_1",
@@ -29,14 +29,14 @@
   ],
   "dns": {
     "ipversion_prefer": 0,
-    "upstream": null,
+    "upstream": [],
     "routing": {
       "request": {
-        "rules": null,
+        "rules": [],
         "fallback": ""
       },
       "response": {
-        "rules": null,
+        "rules": [],
         "fallback": ""
       }
     }

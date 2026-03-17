@@ -124,6 +124,206 @@
           </el-form>
         </el-tab-pane>
 
+        <el-tab-pane label="节点 Node" name="node">
+          <div class="section-actions">
+            <el-button type="primary" plain @click="addNode">新增节点</el-button>
+          </div>
+
+          <el-empty v-if="!fullConfig.node.length" description="暂无节点，点击上方按钮新增" />
+
+          <el-card
+            v-for="(item, index) in fullConfig.node"
+            :key="`node-${index}`"
+            class="item-card"
+            shadow="never"
+          >
+            <template #header>
+              <div class="item-card-header">
+                <span>节点 {{ index + 1 }}</span>
+                <el-button type="danger" link @click="removeNode(index)">删除</el-button>
+              </div>
+            </template>
+
+            <el-form label-width="100px">
+              <el-form-item label="Tag">
+                <el-input v-model="item.tag" placeholder="例如: hk_node_1" />
+              </el-form-item>
+              <el-form-item label="URL">
+                <el-input v-model="item.url" type="textarea" :rows="2" placeholder="vless://..." />
+              </el-form-item>
+            </el-form>
+          </el-card>
+        </el-tab-pane>
+
+        <el-tab-pane label="DNS" name="dns">
+          <el-form label-width="240px">
+            <el-form-item label="IP 版本偏好 (ipversion_prefer)">
+              <el-input-number v-model="fullConfig.dns.ipversion_prefer" :min="0" :max="6" />
+            </el-form-item>
+          </el-form>
+
+          <el-divider content-position="left">Upstream</el-divider>
+          <div class="section-actions">
+            <el-button type="primary" plain @click="addUpstream">新增 DNS 上游</el-button>
+          </div>
+          <el-empty v-if="!fullConfig.dns.upstream.length" description="暂无 DNS upstream" />
+          <el-card
+            v-for="(upstream, index) in fullConfig.dns.upstream"
+            :key="`upstream-${index}`"
+            class="item-card"
+            shadow="never"
+          >
+            <template #header>
+              <div class="item-card-header">
+                <span>Upstream {{ index + 1 }}</span>
+                <el-button type="danger" link @click="removeUpstream(index)">删除</el-button>
+              </div>
+            </template>
+
+            <el-form label-width="100px">
+              <el-form-item label="Tag">
+                <el-input v-model="upstream.tag" placeholder="例如: googledns" />
+              </el-form-item>
+              <el-form-item label="URL">
+                <el-input v-model="upstream.url" placeholder="例如: udp://dns.google:53" />
+              </el-form-item>
+            </el-form>
+          </el-card>
+
+          <el-divider content-position="left">Request 规则</el-divider>
+          <el-form label-width="180px">
+            <el-form-item label="Request Fallback">
+              <el-input v-model="fullConfig.dns.routing.request.fallback" placeholder="例如: accept" />
+            </el-form-item>
+          </el-form>
+          <div class="section-actions">
+            <el-button type="primary" plain @click="addDnsRequestRule">新增 Request 规则</el-button>
+          </div>
+          <el-empty v-if="!fullConfig.dns.routing.request.rules.length" description="暂无 request 规则" />
+          <el-row
+            v-for="(rule, index) in fullConfig.dns.routing.request.rules"
+            :key="`dns-request-${index}`"
+            :gutter="10"
+            class="rule-row"
+          >
+            <el-col :span="11">
+              <el-input v-model="rule.condition" placeholder="条件，如 qtype(https)" />
+            </el-col>
+            <el-col :span="11">
+              <el-input v-model="rule.target" placeholder="目标，如 reject" />
+            </el-col>
+            <el-col :span="2" class="rule-action">
+              <el-button type="danger" link @click="removeDnsRequestRule(index)">删</el-button>
+            </el-col>
+          </el-row>
+
+          <el-divider content-position="left">Response 规则</el-divider>
+          <el-form label-width="180px">
+            <el-form-item label="Response Fallback">
+              <el-input v-model="fullConfig.dns.routing.response.fallback" placeholder="例如: accept" />
+            </el-form-item>
+          </el-form>
+          <div class="section-actions">
+            <el-button type="primary" plain @click="addDnsResponseRule">新增 Response 规则</el-button>
+          </div>
+          <el-empty v-if="!fullConfig.dns.routing.response.rules.length" description="暂无 response 规则" />
+          <el-row
+            v-for="(rule, index) in fullConfig.dns.routing.response.rules"
+            :key="`dns-response-${index}`"
+            :gutter="10"
+            class="rule-row"
+          >
+            <el-col :span="11">
+              <el-input v-model="rule.condition" placeholder="条件，如 upstream(googledns)" />
+            </el-col>
+            <el-col :span="11">
+              <el-input v-model="rule.target" placeholder="目标，如 accept" />
+            </el-col>
+            <el-col :span="2" class="rule-action">
+              <el-button type="danger" link @click="removeDnsResponseRule(index)">删</el-button>
+            </el-col>
+          </el-row>
+        </el-tab-pane>
+
+        <el-tab-pane label="Group" name="group">
+          <div class="section-actions">
+            <el-button type="primary" plain @click="addGroup">新增 Group</el-button>
+          </div>
+
+          <el-empty v-if="!fullConfig.group.length" description="暂无 Group" />
+          <el-card
+            v-for="(group, groupIndex) in fullConfig.group"
+            :key="`group-${groupIndex}`"
+            class="item-card"
+            shadow="never"
+          >
+            <template #header>
+              <div class="item-card-header">
+                <span>Group {{ groupIndex + 1 }}</span>
+                <el-button type="danger" link @click="removeGroup(groupIndex)">删除</el-button>
+              </div>
+            </template>
+
+            <el-form label-width="100px">
+              <el-form-item label="Tag">
+                <el-input v-model="group.tag" placeholder="例如: my_proxy_group" />
+              </el-form-item>
+              <el-form-item label="Policy">
+                <el-input v-model="group.policy" placeholder="例如: min_moving_avg" />
+              </el-form-item>
+            </el-form>
+
+            <el-divider content-position="left">Filters</el-divider>
+            <div class="section-actions section-actions-tight">
+              <el-button type="primary" plain @click="addGroupFilter(groupIndex)">新增 Filter</el-button>
+            </div>
+            <el-empty v-if="!group.filters?.length" description="暂无 filter" />
+            <el-row
+              v-for="(filter, filterIndex) in group.filters"
+              :key="`group-${groupIndex}-filter-${filterIndex}`"
+              :gutter="10"
+              class="rule-row"
+            >
+              <el-col :span="22">
+                <el-input v-model="group.filters[filterIndex]" placeholder="例如: name(keyword: HK)" />
+              </el-col>
+              <el-col :span="2" class="rule-action">
+                <el-button type="danger" link @click="removeGroupFilter(groupIndex, filterIndex)">删</el-button>
+              </el-col>
+            </el-row>
+          </el-card>
+        </el-tab-pane>
+
+        <el-tab-pane label="Routing" name="routing">
+          <el-form label-width="180px">
+            <el-form-item label="Routing Fallback">
+              <el-input v-model="fullConfig.routing.fallback" placeholder="例如: my_proxy_group" />
+            </el-form-item>
+          </el-form>
+
+          <div class="section-actions">
+            <el-button type="primary" plain @click="addRoutingRule">新增路由规则</el-button>
+          </div>
+          <el-empty v-if="!fullConfig.routing.rules.length" description="暂无 routing 规则" />
+
+          <el-row
+            v-for="(rule, index) in fullConfig.routing.rules"
+            :key="`routing-${index}`"
+            :gutter="10"
+            class="rule-row"
+          >
+            <el-col :span="11">
+              <el-input v-model="rule.condition" placeholder="条件，如 domain(geosite:cn)" />
+            </el-col>
+            <el-col :span="11">
+              <el-input v-model="rule.target" placeholder="目标，如 direct" />
+            </el-col>
+            <el-col :span="2" class="rule-action">
+              <el-button type="danger" link @click="removeRoutingRule(index)">删</el-button>
+            </el-col>
+          </el-row>
+        </el-tab-pane>
+
         <el-tab-pane label="原始 JSON（全量配置）" name="json">
           <div class="json-actions">
             <el-button :disabled="saving" @click="syncJsonFromState">从当前状态刷新 JSON</el-button>
@@ -151,7 +351,7 @@ import { ref, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import axios from 'axios'
 
-const API_BASE = 'http://127.0.0.1:8888/api'
+const API_BASE = import.meta.env.VITE_API_BASE || '/api'
 const activeTab = ref('global')
 const loading = ref(false)
 const saving = ref(false)
@@ -233,6 +433,38 @@ const normalizeConfig = (payload) => {
   normalized.routing = normalized.routing || { rules: [], fallback: '' }
   normalized.routing.rules = Array.isArray(normalized.routing.rules) ? normalized.routing.rules : []
 
+  normalized.dns.routing.request.rules = normalized.dns.routing.request.rules
+    .map((item) => ({
+      condition: item?.condition || '',
+      target: item?.target || ''
+    }))
+  normalized.dns.routing.response.rules = normalized.dns.routing.response.rules
+    .map((item) => ({
+      condition: item?.condition || '',
+      target: item?.target || ''
+    }))
+  normalized.routing.rules = normalized.routing.rules
+    .map((item) => ({
+      condition: item?.condition || '',
+      target: item?.target || ''
+    }))
+
+  normalized.node = normalized.node.map((item) => ({
+    tag: item?.tag || '',
+    url: item?.url || ''
+  }))
+
+  normalized.group = normalized.group.map((item) => ({
+    tag: item?.tag || '',
+    policy: item?.policy || '',
+    filters: Array.isArray(item?.filters) ? item.filters : []
+  }))
+
+  normalized.dns.upstream = normalized.dns.upstream.map((item) => ({
+    tag: item?.tag || '',
+    url: item?.url || ''
+  }))
+
   return normalized
 }
 
@@ -293,7 +525,7 @@ const saveConfig = async () => {
   }
 
   const payload = {
-    ...fullConfig.value,
+    ...normalizeConfig(fullConfig.value),
     global: {
       ...createDefaultGlobal(),
       ...formData.value,
@@ -313,6 +545,65 @@ const formatJson = () => {
   } catch (error) {
     ElMessage.error(`JSON 解析失败: ${error.message}`)
   }
+}
+
+const addNode = () => {
+  fullConfig.value.node.push({ tag: '', url: '' })
+}
+
+const removeNode = (index) => {
+  fullConfig.value.node.splice(index, 1)
+}
+
+const addUpstream = () => {
+  fullConfig.value.dns.upstream.push({ tag: '', url: '' })
+}
+
+const removeUpstream = (index) => {
+  fullConfig.value.dns.upstream.splice(index, 1)
+}
+
+const addDnsRequestRule = () => {
+  fullConfig.value.dns.routing.request.rules.push({ condition: '', target: '' })
+}
+
+const removeDnsRequestRule = (index) => {
+  fullConfig.value.dns.routing.request.rules.splice(index, 1)
+}
+
+const addDnsResponseRule = () => {
+  fullConfig.value.dns.routing.response.rules.push({ condition: '', target: '' })
+}
+
+const removeDnsResponseRule = (index) => {
+  fullConfig.value.dns.routing.response.rules.splice(index, 1)
+}
+
+const addGroup = () => {
+  fullConfig.value.group.push({ tag: '', policy: '', filters: [] })
+}
+
+const removeGroup = (index) => {
+  fullConfig.value.group.splice(index, 1)
+}
+
+const addGroupFilter = (groupIndex) => {
+  if (!Array.isArray(fullConfig.value.group[groupIndex].filters)) {
+    fullConfig.value.group[groupIndex].filters = []
+  }
+  fullConfig.value.group[groupIndex].filters.push('')
+}
+
+const removeGroupFilter = (groupIndex, filterIndex) => {
+  fullConfig.value.group[groupIndex].filters.splice(filterIndex, 1)
+}
+
+const addRoutingRule = () => {
+  fullConfig.value.routing.rules.push({ condition: '', target: '' })
+}
+
+const removeRoutingRule = (index) => {
+  fullConfig.value.routing.rules.splice(index, 1)
 }
 
 onMounted(() => {
@@ -336,6 +627,36 @@ onMounted(() => {
   display: flex;
   gap: 10px;
   margin-bottom: 12px;
+}
+
+.section-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 12px;
+}
+
+.section-actions-tight {
+  margin-bottom: 8px;
+}
+
+.item-card {
+  margin-bottom: 12px;
+}
+
+.item-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.rule-row {
+  margin-bottom: 8px;
+}
+
+.rule-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .form-tip {

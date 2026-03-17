@@ -1,0 +1,81 @@
+global {
+    {{ if .Global.TproxyPort }}tproxy_port: {{ .Global.TproxyPort }}{{ end }}
+    tproxy_port_protect: {{ .Global.TproxyPortProtect }}
+    {{ if .Global.LogLevel }}log_level: {{ .Global.LogLevel }}{{ end }}
+    
+    {{ if .Global.LanInterface }}lan_interface: {{ join .Global.LanInterface "," }}{{ end }}
+    {{ if .Global.WanInterface }}wan_interface: {{ join .Global.WanInterface "," }}{{ end }}
+    
+    auto_config_kernel_parameter: {{ .Global.AutoConfigKernelParameter }}
+    
+    {{ if .Global.TCPCheckURL }}tcp_check_url: '{{ .Global.TCPCheckURL }}'{{ end }}
+    {{ if .Global.TCPCheckHTTPMethod }}tcp_check_http_method: {{ .Global.TCPCheckHTTPMethod }}{{ end }}
+    {{ if .Global.UDPCheckDNS }}udp_check_dns: '{{ .Global.UDPCheckDNS }}'{{ end }}
+    {{ if .Global.CheckInterval }}check_interval: {{ .Global.CheckInterval }}{{ end }}
+    {{ if .Global.CheckTolerance }}check_tolerance: {{ .Global.CheckTolerance }}{{ end }}
+    {{ if .Global.DialMode }}dial_mode: {{ .Global.DialMode }}{{ end }}
+    
+    allow_insecure: {{ .Global.AllowInsecure }}
+    mptcp: {{ .Global.MPTCP }}
+}
+
+{{ if .Subscription }}
+subscription {
+    {{ range .Subscription }}
+    {{ if .Persist }}{{ .Tag }}: 'https-file://{{ trimPrefix .URL }}'
+    {{ else }}{{ .Tag }}: '{{ .URL }}'{{ end }}
+    {{ end }}
+}
+{{ end }}
+
+{{ if .Node }}
+node {
+    {{ range .Node }}
+    {{ .Tag }}: '{{ .URL }}'
+    {{ end }}
+}
+{{ end }}
+
+{{ if .DNS.Upstream }}
+dns {
+    upstream {
+        {{ range .DNS.Upstream }}
+        {{ .Tag }}: '{{ .URL }}'
+        {{ end }}
+    }
+    routing {
+        request {
+            {{ range .DNS.Routing.Request.Rules }}
+            {{ .Condition }} -> {{ .Target }}
+            {{ end }}
+            {{ if .DNS.Routing.Request.Fallback }}fallback: {{ .DNS.Routing.Request.Fallback }}{{ end }}
+        }
+        response {
+            {{ range .DNS.Routing.Response.Rules }}
+            {{ .Condition }} -> {{ .Target }}
+            {{ end }}
+            {{ if .DNS.Routing.Response.Fallback }}fallback: {{ .DNS.Routing.Response.Fallback }}{{ end }}
+        }
+    }
+}
+{{ end }}
+
+{{ if .Group }}
+group {
+    {{ range .Group }}
+    {{ .Tag }} {
+        {{ if .Policy }}policy: {{ .Policy }}{{ end }}
+        {{ range .Filters }}
+        filter: {{ . }}
+        {{ end }}
+    }
+    {{ end }}
+}
+{{ end }}
+
+routing {
+    {{ range .Routing.Rules }}
+    {{ .Condition }} -> {{ .Target }}
+    {{ end }}
+    {{ if .Routing.Fallback }}fallback: {{ .Routing.Fallback }}{{ end }}
+}
